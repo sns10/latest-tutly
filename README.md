@@ -1,73 +1,66 @@
-# Welcome to your Lovable project
+# Tutly — Tuition Centre Management Platform
 
-## Project info
+**A multi-tenant SaaS that tuition centres use every day to run their classes, attendance, tests, fees and teacher pay.**
 
-**URL**: https://lovable.dev/projects/606f8883-5a99-4e89-b5c1-074e0eab39d8
+I teach chemistry at several tuition centres in Kollam. Every centre I worked at tracked attendance in notebooks, marks in WhatsApp groups and teacher pay in a calculator. Tutly is the tool I built to replace that, and it is live with client centres.
 
-## How can I edit this code?
+<!-- TODO: add 3–4 screenshots: dashboard, attendance, marks entry, faculty salary -->
+<!-- ![Dashboard](docs/screenshots/dashboard.png) -->
 
-There are several ways of editing your application.
+---
 
-**Use Lovable**
+## What it does
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/606f8883-5a99-4e89-b5c1-074e0eab39d8) and start prompting.
+| Area | Features |
+|---|---|
+| **Students & classes** | Student records, classes and divisions, self-registration link per centre, bulk import from Excel |
+| **Attendance** | Daily and bulk attendance marking, per subject and faculty, history and reports |
+| **Tests & exams** | Weekly tests, multi-subject term exams, marks entry, leaderboards |
+| **Reports** | Automated student reports exported to PDF and Excel, outstanding-fees report |
+| **Fees** | Class fee templates, fee records, payment tracking, bulk payment entry |
+| **Faculty salary** | Calculates teacher pay from hourly rates and class hours taken from attendance records |
+| **Communication** | Announcements, homework, study materials, WhatsApp alerts (WhatsApp Cloud API) |
+| **Student portal** | Separate login for students and parents to see their own attendance, marks and XP |
 
-Changes made via Lovable will be committed automatically to this repo.
+Each feature can be switched on or off per centre (Core / Standard / Premium tiers).
 
-**Use your preferred IDE**
+## Architecture
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+```
+Super Admin ─► Tuition Admin ─► Student / Parent portal
+```
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+- **Multi-tenant by design.** Every table carries a `tuition_id`, and **Postgres Row Level Security** policies isolate each centre's data, so one centre can never read another's students.
+- **Role-based access** through a `user_roles` table (`super_admin`, `tuition_admin`, `student`, `parent`), enforced both in RLS and in a `ProtectedRoute` component.
+- **Domain hooks for data.** All reads and writes go through React Query hooks per domain (students, attendance, fees, tests…), with caching and pagination.
+- **Server-side work in Edge Functions:** creating student accounts, generating reports, WhatsApp sending, webhooks and scheduled dispatch, subscription reminders, and data backups.
 
-Follow these steps:
+## Tech stack
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+| Layer | Tech |
+|---|---|
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui |
+| State & data | TanStack React Query, react-hook-form + zod |
+| Backend | Supabase (Postgres, Auth, Row Level Security, Edge Functions, Storage) |
+| Database migrations | Supabase migrations + Drizzle |
+| Reports | jsPDF, xlsx, Recharts |
+| Other | PWA with offline service worker, web push notifications |
+| Tests | Unit tests for bulk fee entry, outstanding-fees report, and student PDF export |
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+**Scale of the codebase:** 20+ tables, 50+ database migrations, 10 Edge Functions, 150+ components.
 
-# Step 3: Install the necessary dependencies.
-npm i
+## How I built it
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+I built Tutly with AI-assisted development tools (Lovable, Claude Code, Cursor). My role was product owner and engineer. I gathered requirements from centre admins and teachers, designed the data model and roles, reviewed and tested what the tools generated, and shipped and supported it for real users.
+
+## Running locally
+
+```bash
+npm install
+cp .env.example .env   # add your own Supabase URL and publishable key
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+---
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/606f8883-5a99-4e89-b5c1-074e0eab39d8) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+**Built by [Sanas S](https://github.com/sns10)**, B.Tech Electrical & Computer Engineering, TKM College of Engineering.
