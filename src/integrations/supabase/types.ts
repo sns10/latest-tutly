@@ -1763,6 +1763,40 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _monthly_report_days: {
+        Args: { _from: string; _to: string; _tuition_id: string }
+        Returns: {
+          class: string
+          date: string
+          name: string
+          status: string
+          student_id: string
+        }[]
+      }
+      _monthly_report_scores: {
+        Args: { _from: string; _to: string; _tuition_id: string }
+        Returns: {
+          class: string
+          is_absent: boolean
+          max_marks: number
+          score: number
+          student_id: string
+          student_name: string
+          subject: string
+          test_date: string
+          test_key: string
+          test_name: string
+        }[]
+      }
+      _monthly_report_window: {
+        Args: { _month: string; _tuition_id: string }
+        Returns: {
+          d: string
+          e: string
+          p: string
+          pe: string
+        }[]
+      }
       bulk_mark_attendance: {
         Args: { _records: Json }
         Returns: {
@@ -1817,6 +1851,38 @@ export type Database = {
           roll_no: number
           student_id: string
         }[]
+      }
+      get_monthly_report_activity: {
+        Args: { _month: string; _tuition_id: string }
+        Returns: Json
+      }
+      get_monthly_report_attendance: {
+        Args: { _month: string; _tuition_id: string }
+        Returns: Json
+      }
+      get_monthly_report_attendance_sheet: {
+        Args: { _month: string; _offset?: number; _tuition_id: string }
+        Returns: Json
+      }
+      get_monthly_report_communication: {
+        Args: { _month: string; _tuition_id: string }
+        Returns: Json
+      }
+      get_monthly_report_faculty: {
+        Args: { _month: string; _tuition_id: string }
+        Returns: Json
+      }
+      get_monthly_report_fees: {
+        Args: { _month: string; _tuition_id: string }
+        Returns: Json
+      }
+      get_monthly_report_summary: {
+        Args: { _month: string; _tuition_id: string }
+        Returns: Json
+      }
+      get_monthly_report_tests: {
+        Args: { _month: string; _tuition_id: string }
+        Returns: Json
       }
       get_platform_usage: { Args: { _month: string }; Returns: Json }
       get_tuition_dashboard_stats: {

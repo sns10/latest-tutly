@@ -26,6 +26,12 @@
     --ring: 221 83% 53%;
     --radius: 1rem;
     --nav-height: 4rem;
+    --report-heading: 31 42 107;
+    --report-success: 21 128 61;
+    --report-warning: 183 119 0;
+    --report-danger: 185 28 28;
+    --report-ink: 30 41 59;
+    --report-muted: 100 116 139;
   }
 
   .dark {
@@ -131,6 +137,17 @@
 }
 
 @layer components {
+  .report-heading { color: rgb(var(--report-heading)); }
+  .report-good-text { color: rgb(var(--report-success)); }
+  .report-poor-text { color: rgb(var(--report-danger)); }
+  .report-status { display: inline-block; border-radius: 4px; padding: 2px 6px; font-size: 12px; }
+  .report-good { color: rgb(var(--report-success)); background: rgb(var(--report-success) / 0.08); }
+  .report-warning { color: rgb(var(--report-warning)); background: rgb(var(--report-warning) / 0.1); }
+  .report-poor { color: rgb(var(--report-danger)); background: rgb(var(--report-danger) / 0.08); }
+  .report-progress { appearance: none; border: none; border-radius: 4px; overflow: hidden; background: rgb(var(--report-warning) / 0.2); }
+  .report-progress::-webkit-progress-bar { background: rgb(var(--report-warning) / 0.2); }
+  .report-progress::-webkit-progress-value { background: rgb(var(--report-success)); }
+  .report-progress::-moz-progress-bar { background: rgb(var(--report-success)); }
 
   /* Touch feedback for mobile */
   .touch-feedback:active {
