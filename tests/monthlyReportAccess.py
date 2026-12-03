@@ -13,7 +13,7 @@ async def main():
             const {supabase} = await import('/src/integrations/supabase/client.ts');
             const {data: session} = await supabase.auth.getSession();
             if (!session.session) throw new Error('This test requires a signed-in non-admin session');
-            const sections = ['summary','fees','attendance','tests','activity','faculty','communication','attendance_sheet'];
+            const sections = ['summary','delivery','fees','attendance','tests','activity','faculty','communication','attendance_sheet'];
             const denied = [];
             for (const section of sections) {
                 const {error} = await supabase.rpc(`get_monthly_report_${section}`, {
@@ -35,7 +35,7 @@ async def main():
             assert row['denied'], f"Non-admin could access {row['section']}"
         for row in results['anonymous']:
             assert row['denied'], f"Anonymous visitor could access {row['section']}"
-        print('PASS: all eight report endpoints reject non-admins and anonymous visitors')
+        print('PASS: all nine report endpoints reject non-admins and anonymous visitors')
         await browser.close()
 
 asyncio.run(main())

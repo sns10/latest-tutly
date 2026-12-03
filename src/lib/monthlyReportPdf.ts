@@ -9,7 +9,7 @@ type RGB = [number,number,number];
 function colors() {
   const style=getComputedStyle(document.documentElement);
   const token=(name:string):RGB => style.getPropertyValue(name).trim().split(' ').map(Number) as RGB;
-  return {heading:token('--report-heading'),success:token('--report-success'),warning:token('--report-warning'),danger:token('--report-danger'),ink:token('--report-ink'),muted:token('--report-muted')};
+  return {heading:token('--report-heading'),success:token('--report-success'),warning:token('--report-warning'),danger:token('--report-danger'),ink:token('--report-ink'),muted:token('--report-muted'),surface:token('--report-surface')};
 }
 const printable=(s:string) => s.replace(/₹/g,'Rs ').replace(/▲/g,'Up').replace(/▼/g,'Down').replace(/[—−]/g,'-').replace(/·/g,'|');
 export function reportFilename(center: ReportCenter, month: string): string {return `${center.name.replace(/[^a-zA-Z0-9_-]/g,'_')}_Monthly_Report_${monthTitle(month).replace(' (so far)','').replace(/ /g,'_')}.pdf`;}
@@ -41,15 +41,24 @@ export async function createMonthlyReportPdf(center:ReportCenter,month:string,se
     for(const line of doc.splitTextToSize(printable(text),182)){room(5);doc.text(line,14,y);y+=5;}y+=2;
   };
   for(const section of sections){
-    room(23);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(...palette.heading);doc.text(section.title,14,y);y+=9;
-    for(const s of section.sentences)paragraph(s);
+    room(55);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(...palette.heading);doc.text(section.title,14,y);y+=9;
     if(section.metrics.length){
-      autoTable(doc,{startY:y,margin:{top:34,bottom:22,left:14,right:14},head:[['This month','Value','Change']],body:section.metrics.map(m=>[printable(m.label),printable(m.value),printable(m.change??'')]),styles:{fontSize:10,cellPadding:2,overflow:'linebreak'},headStyles:{fillColor:palette.heading},columnStyles:{0:{cellWidth:65},1:{cellWidth:45}},rowPageBreak:'avoid'});
-      y=(doc as jsPDF & {lastAutoTable?:{finalY:number}}).lastAutoTable?.finalY??y;y+=7;
+      for(let i=0;i<section.metrics.length;i+=2){
+        room(32);
+        section.metrics.slice(i,i+2).forEach((m,column)=>{
+          const x=14+column*94;
+          doc.setFillColor(...palette.surface);doc.rect(x,y,88,29,'F');
+          doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...palette.muted);
+          doc.text(doc.splitTextToSize(printable(m.label),80),x+4,y+5);
+          doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(...palette.ink);doc.text(printable(m.value),x+4,y+17);
+          if(m.change){doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...(m.positive?palette.success:palette.danger));doc.text(doc.splitTextToSize(printable(m.change),80),x+4,y+23);}
+        });y+=33;
+      }y+=3;
     }
+    for(const s of section.sentences)paragraph(s);
     if(section.progress!=null){room(12);doc.setFillColor(...palette.warning);doc.rect(14,y,182,2,'F');doc.setFillColor(...palette.success);doc.rect(14,y,182*section.progress/100,2,'F');y+=8;}
     for(const t of section.tables){room(18);paragraph(t.title,true);
-      autoTable(doc,{startY:y,margin:{top:34,bottom:22,left:14,right:14},head:[t.headers],body:t.rows.map(row=>row.map(printable)),styles:{fontSize:10,cellPadding:2,overflow:'linebreak'},headStyles:{fillColor:palette.heading},rowPageBreak:'avoid',didParseCell:(cell)=>{
+      autoTable(doc,{startY:y,margin:{top:34,bottom:22,left:14,right:14},head:[t.headers],body:t.rows.map(row=>row.map(printable)),styles:{fontSize:10,cellPadding:3,overflow:'linebreak'},headStyles:{fillColor:palette.heading},alternateRowStyles:{fillColor:palette.surface},rowPageBreak:'avoid',didParseCell:(cell)=>{
         if(cell.section==='body' && t.statusColumn===cell.column.index){const rate=parseFloat(String(t.rows[cell.row.index]?.[cell.column.index]));cell.cell.styles.textColor=rate>=(t.good??90)?palette.success:rate>=(t.warning??70)?palette.warning:palette.danger;}
       }});y=(doc as jsPDF & {lastAutoTable?:{finalY:number}}).lastAutoTable?.finalY??y;y+=7;
     }

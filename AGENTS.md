@@ -11,3 +11,4 @@
 - Bulk fee payments go through the `bulk_record_fee_payments` RPC, which calls `record_fee_payment` per row so the same overpayment and tenant checks apply and one bad row never blocks the rest.
 - Monthly center reports use Super Admin-only, month-scoped aggregate RPCs with disabled queries and explicit generation; shared pure view models keep screen and client-side PDFs consistent without background report calls.
 - Monthly report attendance collapses subject records to student-days in the existing priority order; attendance sheets page the roster on demand, avoiding capped results and duplicate-day totals.
+- Monthly teaching delivery merges attendance evidence and faculty logs by date/class/subject/faculty, counts logged repeats, and labels duration sources and incomplete session identity; never present timetable schedules or default hours as verified teaching.

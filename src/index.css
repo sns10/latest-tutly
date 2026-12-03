@@ -32,6 +32,7 @@
     --report-danger: 185 28 28;
     --report-ink: 30 41 59;
     --report-muted: 100 116 139;
+    --report-surface: 239 246 243;
   }
 
   .dark {
@@ -138,6 +139,7 @@
 
 @layer components {
   .report-heading { color: rgb(var(--report-heading)); }
+  .report-overview { background: rgb(var(--report-surface)); border-block: 2px solid rgb(var(--report-success) / 0.3); }
   .report-good-text { color: rgb(var(--report-success)); }
   .report-poor-text { color: rgb(var(--report-danger)); }
   .report-status { display: inline-block; border-radius: 4px; padding: 2px 6px; font-size: 12px; }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Download, FileText, Loader2, Play, Share2 } from 'lucide-react';
+import { Download, FileText, Loader2, Play, Share2, GraduationCap, HeartHandshake, CalendarCheck, IndianRupee, Users, MessageCircle, ClipboardList, BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,17 +15,18 @@ function ReportTableView({table}:{table:ReportTable}){
   const status=(value:string)=>`report-status report-${statusFor(parseFloat(value),table.good??90,table.warning??70)}`;
   return <div className="space-y-3">
     <h4 className="font-semibold">{table.title}</h4>
-    <table className="hidden md:table w-full text-sm table-fixed"><thead><tr className="border-b">{table.headers.map(h=><th key={h} className="text-left py-3 px-2 font-medium text-muted-foreground break-words">{h}</th>)}</tr></thead>
-      <tbody>{table.rows.map((r,i)=><tr key={i} className="border-b">{r.map((v,j)=><td key={j} className="py-3 px-2 align-top break-words">{j===table.statusColumn?<span className={status(v)}>{v}</span>:v}</td>)}</tr>)}</tbody>
+    <table className="hidden lg:table w-full text-sm table-fixed"><thead><tr className="border-b bg-muted/50">{table.headers.map(h=><th key={h} className="text-left py-3 px-2 font-medium text-muted-foreground break-words">{h}</th>)}</tr></thead>
+      <tbody>{table.rows.map((r,i)=><tr key={i} className="border-b even:bg-muted/30">{r.map((v,j)=><td key={j} className="py-3 px-2 align-top break-words whitespace-pre-line">{j===table.statusColumn?<span className={status(v)}>{v}</span>:v}</td>)}</tr>)}</tbody>
     </table>
-    <div className="md:hidden space-y-2">{table.rows.map((row,i)=><div key={i} className="border rounded-lg p-3 min-w-0"><p className="font-medium break-words">{row[0]}</p><dl className="grid grid-cols-2 gap-x-3 gap-y-2 mt-2">{row.slice(1).map((value,j)=><div key={j} className="min-w-0"><dt className="text-xs text-muted-foreground">{table.headers[j+1]}</dt><dd className="text-sm break-words">{j+1===table.statusColumn?<span className={status(value)}>{value}</span>:value}</dd></div>)}</dl></div>)}</div>
+    <div className="lg:hidden space-y-2">{table.rows.map((row,i)=><div key={i} className="border rounded-lg p-3 min-w-0"><p className="font-medium break-words whitespace-pre-line">{row[0]}</p><dl className="grid grid-cols-2 gap-x-3 gap-y-2 mt-2">{row.slice(1).map((value,j)=><div key={j} className={`min-w-0 ${j===row.length-2 && (table.headers[j+1].includes('reason'))?'col-span-2':''}`}><dt className="text-xs text-muted-foreground">{table.headers[j+1]}</dt><dd className="text-sm break-words whitespace-pre-line">{j+1===table.statusColumn?<span className={status(value)}>{value}</span>:value}</dd></div>)}</dl></div>)}</div>
   </div>;
 }
 function SectionView({section}:{section:ReportSection}){
+  const Icon=({summary:HeartHandshake,delivery:BookOpen,tests:GraduationCap,attendance:CalendarCheck,fees:IndianRupee,activity:ClipboardList,faculty:Users,communication:MessageCircle})[section.key];
   return <section className="py-7 border-b space-y-5" aria-label={section.title}>
-    <h3 className="text-xl font-semibold report-heading">{section.title}</h3>
-    {section.sentences.length>0&&<div className="space-y-2">{section.sentences.map(s=><p key={s} className="text-sm leading-relaxed">{s}</p>)}</div>}
-    <dl className="grid grid-cols-2 lg:grid-cols-3 gap-3">{section.metrics.map(m=><div key={m.label} className="border rounded-lg p-3 min-w-0"><dt className="text-xs text-muted-foreground mb-2">{m.label}</dt><dd className="text-xl font-semibold break-words">{m.value}</dd>{m.change&&<p className={`text-xs mt-2 ${m.positive?'report-good-text':'report-poor-text'}`}>{m.change}</p>}</div>)}</dl>
+    <h3 className="text-xl font-semibold report-heading flex items-center gap-2"><Icon className="h-5 w-5 shrink-0"/>{section.title}</h3>
+    <dl className={`grid grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-6 py-5 ${section.key==='summary'?'report-overview px-4':'border-y'}`}>{section.metrics.map(m=><div key={m.label} className="min-w-0"><dt className="text-xs text-muted-foreground mb-2 leading-relaxed">{m.label}</dt><dd className="text-2xl font-semibold break-words">{m.value}</dd>{m.change&&<p className={`text-xs mt-2 ${m.positive?'report-good-text':'report-poor-text'}`}>{m.change}</p>}</div>)}</dl>
+    {section.sentences.length>0&&<div className="space-y-2 max-w-3xl">{section.sentences.map(s=><p key={s} className="text-sm leading-7">{s}</p>)}</div>}
     {section.progress!=null&&<progress className="report-progress w-full h-2" value={section.progress} max={100} aria-label="This month's fees settled"/>}
     {section.tables.map((t,i)=><ReportTableView key={i} table={t}/>)}
     {section.attention.length>0&&<div className="border-l-2 border-destructive pl-4"><h4 className="font-medium mb-2">{section.key==='summary'?'Needs your attention':'Needs attention'}</h4><ul className="list-disc pl-4 space-y-2 text-sm">{section.attention.map(s=><li key={s}>{s}</li>)}</ul></div>}

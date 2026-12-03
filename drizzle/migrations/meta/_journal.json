@@ -57,6 +57,13 @@
       "when": 1796195909913,
       "tag": "0007_monthly_report_historical_balance_and_sheet_efficiency",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796305070493,
+      "tag": "0008_monthly_report_teaching_delivery_and_academic_care",
+      "breakpoints": true
     }
   ]
 }

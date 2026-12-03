@@ -1868,6 +1868,10 @@ export type Database = {
         Args: { _month: string; _tuition_id: string }
         Returns: Json
       }
+      get_monthly_report_delivery: {
+        Args: { _month: string; _tuition_id: string }
+        Returns: Json
+      }
       get_monthly_report_faculty: {
         Args: { _month: string; _tuition_id: string }
         Returns: Json
