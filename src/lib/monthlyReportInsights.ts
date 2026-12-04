@@ -30,16 +30,6 @@ export function needsTestSupport(average: number, previous: number | null): bool
 export function attended(status: string): boolean { return status === 'present' || status === 'late'; }
 export function collectionRate(expected: number, allocated: number): number { return expected > 0 ? Math.min(100,Math.max(0,allocated/expected*100)) : 0; }
 export interface CareStudent { id: string; name: string; class: string; average: number | null; attendance: number | null; reasons: string[] }
-export function subjectDelivery(rows: Row[]): Row[] {
-  const subjects = new Map<string, Row>();
-  for (const row of rows) {
-    const subject = String(row.subject ?? 'Subject not recorded').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-IN');
-    const group = subjects.get(subject) ?? {subject:subject.replace(/\b\w/g,c=>c.toUpperCase()),classes:0,hours:0,logged_hours:0};
-    for (const key of ['classes','hours','logged_hours']) group[key]=Number(group[key])+Number(row[key]??0);
-    subjects.set(subject,group);
-  }
-  return [...subjects.values()].sort((a,b)=>Number(b.classes)-Number(a.classes)||String(a.subject).localeCompare(String(b.subject)));
-}
 export function studentsNeedingCare(results: ReportResults): CareStudent[] {
   const students = new Map<string, CareStudent>();
   const add = (row: Row, reason: string, score = false, attendance = false) => {
@@ -71,8 +61,8 @@ export function buildReportSection(key: ReportKey, results: ReportResults): Repo
     const f = results.fees, a = results.attendance, t = results.tests, c = results.communication, delivery = results.delivery;
     const care = studentsNeedingCare(results);
     out.title = 'The Month in Brief';
-    out.metrics = [metric('Classes recorded',delivery?n(delivery,'classes'):null),metric(delivery&&n(delivery,'estimated_sessions')?'Teaching hours · includes estimates':'Teaching hours · logged',delivery?n(delivery,'hours'):null),metric('Tests conducted',t?n(t,'count'):null,t && !d.first_month?n(t,'previous_count'):null),metric('Average test score',t?.average==null?null:n(t,'average'),t?.previous_average==null?null:n(t,'previous_average'),'percent'),metric('Students who attended',delivery?n(delivery,'active_students'):null),metric('Students needing care',care.length,undefined,'number',false)];
-    if (delivery) out.sentences.push(`${n(delivery,'classes')} class sessions were recorded across ${n(delivery,'teaching_days')} days${t?`, with ${n(t,'count')} tests conducted`:''}. ${n(delivery,'hours')} teaching hours ${n(delivery,'estimated_sessions')?'include estimates for sessions without teacher hour logs':'come from teacher hour logs'}.`);
+    out.metrics = [metric('Classes recorded',delivery?n(delivery,'classes'):null),metric(delivery&&n(delivery,'estimated_sessions')?'Teaching hours · includes estimates':'Teaching hours · logged',delivery?n(delivery,'hours'):null),metric('Exams conducted',t?n(t,'count'):null,t && !d.first_month?n(t,'previous_count'):null),metric('Average test score',t?.average==null?null:n(t,'average'),t?.previous_average==null?null:n(t,'previous_average'),'percent'),metric('Students who attended',delivery?n(delivery,'active_students'):null),metric('Students needing care · priority list',care.length,undefined,'number',false)];
+    if (delivery) out.sentences.push(`${n(delivery,'classes')} class sessions were recorded across ${n(delivery,'teaching_days')} days${t?`, with ${n(t,'count')} exams conducted`:''}. ${n(delivery,'hours')} teaching hours ${n(delivery,'estimated_sessions')?'include estimates for sessions without teacher hour logs':'come from teacher hour logs'}.`);
     if (t?.average!=null) out.sentences.push(`The center's average test score was ${percent(t.average)}${t.pass_rate==null?'':`, with ${percent(t.pass_rate)} of scored submissions passing`}. ${care.length} students need academic or attendance follow-up.`);
     if (n(d,'new_students')) out.sentences.push(`${n(d,'new_students')} new students joined this month.`);
     if (a && n(a,'perfect_count')) out.sentences.push(`${n(a,'perfect_count')} students had perfect attendance.`);
@@ -80,7 +70,7 @@ export function buildReportSection(key: ReportKey, results: ReportResults): Repo
     if (f && n(f,'collected')>n(f,'previous_collected') && n(f,'previous_collected')>0) out.sentences.push(`Fees collected rose by ${rupees(n(f,'collected')-n(f,'previous_collected'))} from last month.`);
     if (d.first_month) out.sentences.unshift('This is your first month on Tutly.');
     out.sentences = out.sentences.slice(0,5);
-    if (care.length) out.tables.push({title:`Student care priorities · ${care.length} students${care.length>10?' (first 10 shown; full lists below)':''}`,headers:['Student','Class','Average','Attendance','Follow-up reason'],rows:care.slice(0,10).map(s=>[s.name,s.class,percent(s.average),percent(s.attendance),s.reasons.join('; ')])});
+    if (care.length) out.tables.push({title:`Student care priorities · ${care.length} listed${care.length>10?' (first 10 shown; full priority lists below)':''}`,headers:['Student','Class','Average','Attendance','Follow-up reason'],rows:care.slice(0,10).map(s=>[s.name,s.class,percent(s.average),percent(s.attendance),s.reasons.join('; ')])});
     if (f && n(f,'old_pending')) out.attention.push(`${rupees(n(f,'old_pending'))} pending for more than 2 months (${n(f,'old_pending_count')} students).`);
     out.attention.push(...list(a,'classes').filter(r=>Number(r.rate)<75).slice(0,2).map(r=>`Class ${r.class} attendance was ${percent(r.rate)}.`), ...list(a,'streaks').slice(0,2).map(r=>`${r.name} missed ${r.streak} days in a row.`),...list(t,'support').slice(0,2).map(r=>`${r.name} needs support: average score ${percent(r.average)}.`));
     out.attention=out.attention.slice(0,5);
@@ -91,7 +81,7 @@ export function buildReportSection(key: ReportKey, results: ReportResults): Repo
     if(!n(d,'classes'))out.sentences=['No attendance or teacher sessions were recorded for this month. Scheduled classes alone do not prove teaching took place.'];
     else out.sentences.push('Attendance cannot distinguish repeated same-day sessions or divisions for the same class, subject and teacher. Missing subject or teacher details can prevent matching with hour logs; totals reflect recorded evidence, not independently verified delivery.');
     if(n(d,'unidentified_sessions'))out.attention.push(`${n(d,'unidentified_sessions')} sessions have no subject or teacher recorded. Complete session details improve subject counts and matching.`);
-    out.tables.push(table('Subject-wise classes and hours',['Subject','Classes','Total hours','Logged hours'],subjectDelivery(list(d,'subjects')),['subject','classes','hours','logged_hours']));
+    out.tables.push(table('Classes Conducted by Standard & Subject',['Standard','Subject','Classes','Total hours','Logged hours'],list(d,'class_subjects'),['class','subject','classes','hours','logged_hours']));
     out.tables.push(table('Class-wise teaching work',['Class','Classes','Teaching days','Total hours'],list(d,'by_class'),['class','classes','teaching_days','hours']));
   } else if (key === 'fees') {
     if (!n(d,'expected') && !n(d,'collected') && !n(d,'all_pending')) return null;
@@ -112,21 +102,20 @@ export function buildReportSection(key: ReportKey, results: ReportResults): Repo
     out.sentences=[`Students attended ${percent(d.rate)} of marked student-days.${comparison(d.rate,d.previous_rate)}`];
     if (n(d,'perfect_count')) out.sentences.push(`Perfect attendance: ${list(d,'perfect').map(r=>`${r.name} (${r.class})`).join(', ')}${n(d,'perfect_count')>10?` +${n(d,'perfect_count')-10} more`:''}.`);
     const cls=table('Class-wise attendance',['Class','Days marked','Attendance'],list(d,'classes'),['class','days','rate'],[],['rate']); cls.statusColumn=2;cls.good=85;cls.warning=75;out.tables.push(cls);
-    if(list(d,'low').length)out.tables.push(table('Students below 75%',['Student','Class','Attendance','Days absent'],list(d,'low'),['name','class','rate','absent'],[],['rate']));
-    if(list(d,'streaks').length)out.tables.push(table('Missed 3 or more days in a row',['Student','Class','Days','From','To'],list(d,'streaks'),['name','class','streak','from_date','to_date'],[],[],['from_date','to_date']));
+    if(list(d,'low').length)out.tables.push(table(`Lowest attendance · showing ${list(d,'low').length} of ${n(d,'low_count')} below 75%`,['Student','Class','Attendance','Days absent'],list(d,'low'),['name','class','rate','absent'],[],['rate']));
+    if(list(d,'streaks').length)out.tables.push(table(`Longest absence streaks · showing ${list(d,'streaks').length} of ${n(d,'streak_count')}`,['Student','Class','Days','From','To'],list(d,'streaks'),['name','class','streak','from_date','to_date'],[],[],['from_date','to_date']));
     out.attention=list(d,'low').slice(0,3).map(r=>`${r.name} (${r.class}) attended ${percent(r.rate)}. Their parents may need a call.`);
   } else if(key==='tests') {
-    if(!n(d,'count'))return null;
-    out.title='Academic Results and Student Progress';out.metrics=[metric('Tests conducted',n(d,'count'),n(d,'previous_count')||null),metric('Average score',d.average==null?null:n(d,'average'),d.previous_average==null?null:n(d,'previous_average'),'percent'),metric('Pass rate',d.pass_rate==null?null:n(d,'pass_rate'),undefined,'percent'),metric('Scored submissions',n(d,'submissions')),metric('Students needing academic care',n(d,'support_count'),undefined,'number',false)];
-    out.sentences=[`${n(d,'count')} tests were conducted this month.${d.average==null?' Marks have not been entered yet.':` The average score was ${percent(d.average)}.${comparison(d.average,d.previous_average)}`}`];
-    out.sentences.push('Each term-exam subject counts as one test. Averages use scored, non-absent submissions as percentages; pass rate uses the 40% threshold. Rankings show this month only, with scored submissions for context.');
+    out.title='Academic Results and Student Progress';out.metrics=[metric('Exams conducted',n(d,'count'),n(d,'previous_count')||null),metric('Weekly tests',n(d,'weekly_count')),metric('Term-exam subjects',n(d,'term_count')),metric('Average score',d.average==null?null:n(d,'average'),d.previous_average==null?null:n(d,'previous_average'),'percent'),metric('Pass rate',d.pass_rate==null?null:n(d,'pass_rate'),undefined,'percent'),metric('Scored submissions',n(d,'submissions')),metric('Students needing academic care',n(d,'support_count'),undefined,'number',false)];
+    out.sentences=[n(d,'count')?`${n(d,'count')} exams were recorded this month: ${n(d,'weekly_count')} weekly tests and ${n(d,'term_count')} term-exam subjects.${d.average==null?' Marks have not been entered yet.':` The average score was ${percent(d.average)}.${comparison(d.average,d.previous_average)}`}`:'No tests or examinations were recorded for this month.'];
+    out.sentences.push('Each term-exam subject counts as one exam. Undated term exams appear in the month marks were first entered, or their creation month if ungraded. Averages use scored, non-absent submissions as percentages; pass rate uses the 40% threshold.');
     if(list(d,'overall_toppers').length)out.tables.push(table('Center top students',['Rank','Student','Class','Average','Scored submissions'],list(d,'overall_toppers'),['center_rank','name','class','average','submissions'],[],['average']));
     if(list(d,'toppers').length)out.tables.push(table('Top 3 students per class',['Student','Class','Average','Scored submissions'],list(d,'toppers'),['name','class','average','submissions'],[],['average']));
     if(list(d,'subjects').length){const subjects=table('Subject-wise test performance',['Subject','Tests','Average','Pass rate'],list(d,'subjects'),['subject','tests','average','pass_rate'],[],['average','pass_rate']);subjects.statusColumn=3;subjects.good=75;subjects.warning=40;out.tables.push(subjects);}
-    out.tables.push(table('Tests this month',['Test / Date','Class / Subject','Appeared / Entered','Average','Highest marks','Pass rate'],list(d,'tests').map(r=>({...r,test:`${r.test_name}\n${reportDate(r.test_date)}`,group:`${r.class} / ${r.subject}`,participation:`${r.appeared} / ${r.total}`})),['test','group','participation','average','highest','pass_rate'],[],['average','pass_rate']));
+    out.tables.push(table('All Tests and Exams This Month',['Exam / Type / Date','Class / Subject','Max marks','Scored / Results','Average','Highest marks','Pass rate'],list(d,'tests').map(r=>({...r,test:`${r.test_name}\n${r.test_type} · ${reportDate(r.test_date)}`,group:`${r.class} / ${r.subject}`,participation:`${r.appeared} / ${r.total}`})),['test','group','max_marks','participation','average','highest','pass_rate'],[],['average','pass_rate']));
     if(list(d,'improved').length)out.tables.push(table('Most improved',['Student','Class','This month','Last month','Rise (points)'],list(d,'improved'),['name','class','average','previous','change'],[],['average','previous']));
-    if(list(d,'support').length)out.tables.push(table('Students needing academic care',['Student','Class','Average','Last month','Care reason'],list(d,'support'),['name','class','average','previous','reason'],[],['average','previous']));
-    if(list(d,'missed').length)out.tables.push(table('Missed 2 or more tests',['Student','Class','Missed'],list(d,'missed'),['name','class','missed']));
+    if(list(d,'support').length)out.tables.push(table(`Academic care priorities · showing ${list(d,'support').length} of ${n(d,'support_count')}`,['Student','Class','Average','Last month','Care reason'],list(d,'support'),['name','class','average','previous','reason'],[],['average','previous']));
+    if(list(d,'missed').length)out.tables.push(table(`Missed 2 or more exams · showing ${list(d,'missed').length} of ${n(d,'missed_count')}`,['Student','Class','Missed'],list(d,'missed'),['name','class','missed']));
     out.attention=list(d,'support').slice(0,3).map(r=>`${r.name} (${r.class}): average ${percent(r.average)}${r.change!=null&&Number(r.change)<=-20?`, down ${Math.abs(Number(r.change))} points`:''}.`);
   } else if(key==='activity') {
     const current=d.current as Record<string,number>, previous=d.previous as Record<string,number>;

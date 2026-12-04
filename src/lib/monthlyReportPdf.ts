@@ -58,7 +58,7 @@ export async function createMonthlyReportPdf(center:ReportCenter,month:string,se
     for(const s of section.sentences)paragraph(s);
     if(section.progress!=null){room(12);doc.setFillColor(...palette.warning);doc.rect(14,y,182,2,'F');doc.setFillColor(...palette.success);doc.rect(14,y,182*section.progress/100,2,'F');y+=8;}
     for(const t of section.tables){room(18);paragraph(t.title,true);
-      autoTable(doc,{startY:y,margin:{top:34,bottom:22,left:14,right:14},head:[t.headers],body:t.rows.map(row=>row.map(printable)),styles:{fontSize:10,cellPadding:3,overflow:'linebreak'},headStyles:{fillColor:palette.heading},alternateRowStyles:{fillColor:palette.surface},rowPageBreak:'avoid',didParseCell:(cell)=>{
+      autoTable(doc,{startY:y,margin:{top:34,bottom:22,left:14,right:14},head:[t.headers],body:t.rows.map(row=>row.map(printable)),styles:{fontSize:t.headers.length>6?8:10,cellPadding:t.headers.length>6?2:3,overflow:'linebreak'},headStyles:{fillColor:palette.heading},alternateRowStyles:{fillColor:palette.surface},rowPageBreak:'avoid',didParseCell:(cell)=>{
         if(cell.section==='body' && t.statusColumn===cell.column.index){const rate=parseFloat(String(t.rows[cell.row.index]?.[cell.column.index]));cell.cell.styles.textColor=rate>=(t.good??90)?palette.success:rate>=(t.warning??70)?palette.warning:palette.danger;}
       }});y=(doc as jsPDF & {lastAutoTable?:{finalY:number}}).lastAutoTable?.finalY??y;y+=7;
     }

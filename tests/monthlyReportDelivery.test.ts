@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { buildMonthlyReport, studentsNeedingCare, subjectDelivery } from '../src/lib/monthlyReportInsights';
+import { buildMonthlyReport, studentsNeedingCare } from '../src/lib/monthlyReportInsights';
 
 describe('monthly work and student care', () => {
-  test('subject totals combine class-specific subjects despite case and whitespace differences', () => {
-    expect(subjectDelivery([{subject:'CHEMISTRY ',classes:9,hours:13.5,logged_hours:0},{subject:'Chemistry',classes:4,hours:6,logged_hours:0}])).toEqual([{subject:'Chemistry',classes:13,hours:19.5,logged_hours:0}]);
+  test('subject teaching totals retain the standard instead of merging Chemistry across classes', () => {
+    const delivery=buildMonthlyReport({delivery:{classes:13,hours:19.5,class_subjects:[{class:'10',subject:'Chemistry',classes:9,hours:13.5,logged_hours:0},{class:'12',subject:'Chemistry',classes:4,hours:6,logged_hours:0}]}})[0];
+    expect(delivery.tables[0].title).toBe('Classes Conducted by Standard & Subject');
+    expect(delivery.tables[0].rows).toEqual([['10','Chemistry','9','13.5','0'],['12','Chemistry','4','6','0']]);
   });
   test('summary uses recorded classes and teaching hours rather than scheduled classes', () => {
     const summary = buildMonthlyReport({summary:{students:90},delivery:{classes:12,hours:18,active_students:80},activity:{current:{scheduled_classes:40}}})[0];
@@ -32,5 +34,17 @@ describe('monthly work and student care', () => {
   test('zero recorded sessions remains zero even when timetable has scheduled classes', () => {
     const report=buildMonthlyReport({delivery:{classes:0,hours:0},activity:{current:{scheduled_classes:50}}});
     expect(report.find(s=>s.key==='delivery')?.metrics[0].value).toBe('0');
+  });
+  test('attendance priority tables state the 20-row limit and full count', () => {
+    const low=Array.from({length:20},(_,i)=>({name:`Student ${i+1}`,class:'10',rate:50+i,absent:5}));
+    const attendance=buildMonthlyReport({attendance:{marked:100,rate:80,low,low_count:47,streaks:[],streak_count:0}})[0];
+    const lowTable=attendance.tables.find(t=>t.title.startsWith('Lowest attendance'));
+    expect(lowTable?.title).toBe('Lowest attendance · showing 20 of 47 below 75%');
+    expect(lowTable?.rows).toHaveLength(20);
+  });
+  test('exam rows show weekly or term type, maximum marks and scored participation', () => {
+    const tests=buildMonthlyReport({tests:{count:1,weekly_count:0,term_count:1,tests:[{test_name:'First Term',test_type:'Term exam',test_date:'2026-08-10',class:'10',subject:'Physics',max_marks:50,appeared:28,total:30,average:62,highest:48,pass_rate:85}]}})[0];
+    const examTable=tests.tables.find(t=>t.title==='All Tests and Exams This Month');
+    expect(examTable?.rows[0]).toEqual(['First Term\nTerm exam · 10 Aug 2026','10 / Physics','50','28 / 30','62%','48','85%']);
   });
 });

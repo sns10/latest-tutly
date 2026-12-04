@@ -12,6 +12,6 @@ describe('monthly center report rules',()=>{
   test('attendance uses 85 and 75 percent thresholds',()=>{expect([85,84,75,74].map(v=>statusFor(v,85,75))).toEqual(['good','warning','warning','poor']);});
   test('needs support below 40 percent or a 20 point fall',()=>{expect(PASS_PERCENT).toBe(40);expect(needsTestSupport(39,null)).toBe(true);expect(needsTestSupport(40,null)).toBe(false);expect(needsTestSupport(60,80)).toBe(true);expect(needsTestSupport(61,80)).toBe(false);});
   test('old-month payments cannot inflate this-month collection rate',()=>{expect(collectionRate(1000,770)).toBe(77);expect(collectionRate(0,1000)).toBe(0);expect(collectionRate(1000,1500)).toBe(100);});
-  test('sections with no month data are omitted',()=>{expect(buildMonthlyReport({attendance:{marked:0},tests:{count:0},faculty:{sessions:0},communication:{enabled:true,total:0},activity:{current:{homework:0}}})).toEqual([]);});
+  test('empty operational sections are omitted but a zero-exam month remains explicit',()=>{const sections=buildMonthlyReport({attendance:{marked:0},tests:{count:0,weekly_count:0,term_count:0},faculty:{sessions:0},communication:{enabled:true,total:0},activity:{current:{homework:0}}});expect(sections.map(s=>s.key)).toEqual(['tests']);expect(sections[0].sentences[0]).toBe('No tests or examinations were recorded for this month.');});
   test('disabled WhatsApp remains hidden even with old logs',()=>{expect(buildMonthlyReport({communication:{enabled:false,total:5}})).toEqual([]);});
 });

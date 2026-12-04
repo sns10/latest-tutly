@@ -64,6 +64,34 @@
       "when": 1796305070493,
       "tag": "0008_monthly_report_teaching_delivery_and_academic_care",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796358586408,
+      "tag": "0009_monthly_report_include_undated_exams",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796358595155,
+      "tag": "0010_monthly_report_class_subject_delivery",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796358601264,
+      "tag": "0011_monthly_report_attendance_priority_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796358610190,
+      "tag": "0012_monthly_report_complete_exam_details",
+      "breakpoints": true
     }
   ]
 }

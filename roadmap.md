@@ -1,10 +1,9 @@
 # Monthly Center Report
-- [ ] Extend button-only reports with recorded teaching delivery, subject counts and transparent hours.
-- [ ] Add academic rankings, care reasons and a clearer matching screen/PDF summary.
-- [ ] Verify aggregates, access controls, real-center generation and mobile/PDF readability.
-- [x] Add Super Admin-only, date-scoped report aggregates and indexes.
-- [x] Build button-only section loading, plain-language insights and mobile report view.
-- [x] Add matching PDF download/share and separate attendance sheet.
-- [x] Test rules, access controls, real-center generation and exports; save changes.
+- [x] Add Super Admin-only, button-only report aggregates, screen insights and PDF exports.
+- [x] Add recorded teaching delivery, academic rankings and student-care priorities.
+- [x] Break teaching totals down by standard and subject.
+- [x] Cap low-attendance, absence-streak and academic-care lists at 20 with full counts.
+- [x] Include undated term exams and detailed weekly/term exam rows.
+- [x] Verify real-center totals, access controls, mobile/PDF readability and save changes.
 
-Untracked fields (materials, birthday wishes sent, student departures) are omitted rather than invented. Timetable counts are labelled scheduled classes, not verified classes held. Late fees are estimates under current settings, not recorded charges. Native phone sharing requires device verification; unsupported sharing downloads the PDF (verified).
+Untracked fields are omitted rather than invented. Timetable counts are labelled scheduled classes, not verified classes held. Teaching hours identify logged and estimated sources. Late fees are estimates, not recorded charges.
