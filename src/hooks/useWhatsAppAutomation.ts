@@ -19,7 +19,13 @@ export interface WhatsAppSendResult {
   sent: number;
   failed: number;
   results: { student_id: string; ok: boolean; error?: string }[];
+  /** Set when sending stopped part-way; parents in `results` were already handled and must not be re-sent. */
+  stopped?: string;
 }
+
+/** Parents per request. One message takes ~0.8s, so 40 stays far below the 150s request limit;
+ *  a timed-out request still delivers its messages, which made a retry send duplicates. */
+export const WHATSAPP_CHUNK = 40;
 
 /** Formats a date like "5 Nov 2026" to match the approved templates. */
 export function formatWhatsAppDate(d: Date | string): string {
@@ -48,9 +54,9 @@ export function useWhatsAppAutomation() {
   const send = useMutation({
     mutationFn: async ({ template, messages }: { template: WhatsAppTemplate; messages: WhatsAppItem[] }) => {
       const all: WhatsAppSendResult = { sent: 0, failed: 0, results: [] };
-      for (let i = 0; i < messages.length; i += 200) {
+      for (let i = 0; i < messages.length; i += WHATSAPP_CHUNK) {
         const { data, error } = await supabase.functions.invoke('send-whatsapp', {
-          body: { template, messages: messages.slice(i, i + 200) },
+          body: { template, messages: messages.slice(i, i + WHATSAPP_CHUNK) },
         });
         if (error) {
           let details = error.message;
@@ -60,7 +66,9 @@ export function useWhatsAppAutomation() {
               details = typeof body?.error === 'string' ? body.error : JSON.stringify(body?.error ?? body);
             } catch { /* keep */ }
           }
-          throw new Error(details);
+          if (all.results.length === 0) throw new Error(details);
+          all.stopped = details;
+          break;
         }
         const r = data as WhatsAppSendResult;
         all.sent += r.sent;

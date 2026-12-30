@@ -97,6 +97,11 @@ export function BulkWhatsAppReminderDialog({ open, onOpenChange, selectedFees, s
               <span className="flex items-center gap-1 text-primary"><CheckCircle className="h-4 w-4" />{result.sent} sent</span>
               {result.failed > 0 && <span className="flex items-center gap-1 text-destructive"><AlertTriangle className="h-4 w-4" />{result.failed} failed</span>}
             </div>
+            {result.stopped && (
+              <p className="text-sm text-destructive">
+                Sending stopped early ({result.stopped}). {sendable.length - result.results.length} parents were not messaged. The parents listed below already got theirs, so do not send to them again.
+              </p>
+            )}
             {result.results.map((r) => {
               const l = live.get(r.student_id);
               const status = !r.ok ? 'failed' : l?.status ?? 'sent';

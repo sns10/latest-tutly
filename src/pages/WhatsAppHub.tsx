@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Student } from '@/types';
 
 const TEMPLATE_LABEL: Record<string, string> = {
@@ -107,6 +108,7 @@ function Composer({ tuitionId, students, studentsById }: { tuitionId: string | n
   const [title, setTitle] = useState('');
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [result, setResult] = useState<WhatsAppSendResult | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const { send } = useWhatsAppAutomation();
   const { create } = useWhatsAppSchedules(tuitionId);
@@ -161,7 +163,11 @@ function Composer({ tuitionId, students, studentsById }: { tuitionId: string | n
       if (mode === 'now') {
         const r = await send.mutateAsync({ template, messages });
         setResult(r);
-        toast.success(`Sent ${r.sent}, failed ${r.failed}`);
+        if (r.stopped) {
+          const left = messages.length - r.results.length;
+          setPicked(new Set(chosen.slice(r.results.length).map((x) => x.student.id)));
+          toast.error(`Sent ${r.sent}, then stopped: ${r.stopped}. ${left} parents not messaged yet and are still selected.`, { duration: 15000 });
+        } else toast.success(`Sent ${r.sent}, failed ${r.failed}`);
       } else {
         if (date < tomorrow) { toast.error('Pick a date from tomorrow onwards'); return; }
         const defaultTitle = template === 'fee_reminder_v1'
@@ -259,12 +265,29 @@ function Composer({ tuitionId, students, studentsById }: { tuitionId: string | n
               </div>
             </div>
           )}
-          <Button className="w-full sm:w-auto" disabled={!chosen.length || busy} onClick={submit}>
+          <Button className="w-full sm:w-auto" disabled={!chosen.length || busy} onClick={() => (mode === 'now' ? setConfirmOpen(true) : submit())}>
             {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : mode === 'now' ? <Send className="h-4 w-4 mr-2" /> : <CalendarClock className="h-4 w-4 mr-2" />}
             {mode === 'now' ? `Send to ${chosen.length} parents` : `Schedule ${chosen.length} messages`}
           </Button>
         </CardContent>
       </Card>
+
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Send {chosen.length} WhatsApp message{chosen.length === 1 ? '' : 's'} now?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {TEMPLATE_LABEL[template]} will go to {chosen.length} parent{chosen.length === 1 ? '' : 's'}
+              {template === 'fee_reminder_v1' ? ` (${cls === 'all' ? 'all classes' : `Class ${cls}`}) whose fees are not marked paid in the app. Record any payments you have received first.` : '.'}
+              {' '}Messages go out immediately and cannot be recalled. Keep this page open until sending finishes.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={submit}>Send now</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
